@@ -18,7 +18,7 @@ var sharedHeaders = map[string]string{
 
 // consoleOnlyHeaders must stay off the API: they are document headers.
 var consoleOnlyHeaders = map[string]string{
-	"Permissions-Policy":           "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+	"Permissions-Policy":           "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
 	"Cross-Origin-Opener-Policy":   "same-origin",
 	"Cross-Origin-Resource-Policy": "same-origin",
 }
