@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   ListChecksIcon,
   Loader2Icon,
+  MicIcon,
   MoreHorizontalIcon,
   PaperclipIcon,
   PencilIcon,
@@ -167,9 +168,67 @@ function Composer({
   allowBtw?: boolean;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const recognitionRef = React.useRef<{ stop: () => void } | null>(null);
+  const [listening, setListening] = React.useState(false);
   const atts = attachments ?? [];
   // The send key binding comes from system settings (localStorage); Enter sends by default.
   const sendMode = useChatSendMode();
+  React.useEffect(() => () => recognitionRef.current?.stop(), []);
+  function toggleVoiceInput() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const speechWindow = window as Window & {
+      SpeechRecognition?: new () => {
+        continuous: boolean;
+        interimResults: boolean;
+        lang: string;
+        start: () => void;
+        stop: () => void;
+        onresult: ((event: {
+          resultIndex: number;
+          results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
+        }) => void) | null;
+        onend: (() => void) | null;
+        onerror: (() => void) | null;
+      };
+      webkitSpeechRecognition?: new () => {
+        continuous: boolean;
+        interimResults: boolean;
+        lang: string;
+        start: () => void;
+        stop: () => void;
+        onresult: ((event: {
+          resultIndex: number;
+          results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
+        }) => void) | null;
+        onend: (() => void) | null;
+        onerror: (() => void) | null;
+      };
+    };
+    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      toast.error(t("Voice input is not supported by this browser"));
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = intlLocale;
+    recognition.onresult = (event) => {
+      let finalTranscript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+      }
+      if (finalTranscript) onChange(`${value}${value && !/\s$/.test(value) ? " " : ""}${finalTranscript.trim()}`);
+    };
+    recognition.onend = () => setListening(false);
+    recognition.onerror = () => setListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListening(true);
+  }
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (!shouldSubmitOnKey(e, sendMode)) return;
     e.preventDefault();
@@ -243,6 +302,17 @@ function Composer({
           onValueChange={onChange}
           onKeyDown={onKeyDown}
         />
+        <Button
+          className="mt-1"
+          size="icon"
+          variant={listening ? "destructive" : "ghost"}
+          onClick={toggleVoiceInput}
+          disabled={disabled}
+          aria-label={listening ? t("Stop voice input") : t("Start voice input")}
+          title={listening ? t("Stop voice input") : t("Start voice input")}
+        >
+          <MicIcon className={cn("size-4", listening && "animate-pulse")} />
+        </Button>
         {running && allowBtw && isBtwCommand(value) && (
           <Button
             className="mt-1"

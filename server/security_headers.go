@@ -43,8 +43,8 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 // consoleHeaders applies the headers that only make sense on documents, on top of
 // the ones securityHeaders already set. Called from the console route.
 func consoleHeaders(h http.Header) {
-	// The console needs no device APIs; keep them from being promptable.
-	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+	// Allow same-origin voice dictation in the console's HTTPS/localhost context.
+	h.Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=(), usb=()")
 	// Separate the console's browsing context from the tabs it opens.
 	h.Set("Cross-Origin-Opener-Policy", "same-origin")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
